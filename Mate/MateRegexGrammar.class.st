@@ -9,50 +9,46 @@ Class {
 { #category : 'accessing' }
 MateRegexGrammar >> defineObjectGraph [
 
-	^ 'RxMatcher -> {
-	matcher: RxmMarker,
+	^ 'RxMatchOptimizer -> {
 	ignoreCase: Boolean,
-	startOptimizer: RxMatchOptimizer,
-	markerCount: { type: SmallInteger, between: 2 and: 2 }
-}
-
-RxMatchOptimizer -> {
-	ignoreCase: Boolean,
-	prefixes: { type: [ Character ], collection: Set, sizeBetween: 0 and: 5 },
+	prefixes: { type: [ Character ], collection: Set, sizeBetween: 0 and: 3 },
 	nonPrefixes: { type: [ Object ], collection: Set, sizeBetween: 0 and: 0 },
 	conditions: { type: [ ByteSymbol ], collection: Set, sizeBetween: 0 and: 2 },
 	methodPredicates: { type: [ Object ], collection: Set, sizeBetween: 0 and: 0 },
 	nonMethodPredicates: { type: [ Object ], collection: Set, sizeBetween: 0 and: 0 },
+	predicates: { type: [ Object ], collection: Set, sizeBetween: 0 and: 0 },
 	nonPredicates: { type: [ Object ], collection: Set, sizeBetween: 0 and: 0 },
 	lookarounds: { type: [ Object ], collection: Set, sizeBetween: 0 and: 0 }
 }
 
+RxMatcher -> {
+	matcher: RxmMarker,
+	ignoreCase: Boolean,
+	startOptimizer: RxMatchOptimizer,
+	markerCount: { type: SmallInteger, between: 2 and: 10 }
+}
+
 RxmBranch -> {
-	next: RxmPredicate | RxmSpecial | RxmSubstring,
+	next: RxmBranch | RxmMarker | RxmPredicate | RxmSubstring,
 	loopback: Boolean,
-	alternative: (RxmLink | RxmMarker | RxmSubstring)?
+	alternative: (RxmBranch | RxmLink | RxmMarker | RxmPredicate | RxmSubstring)?
 }
 
 RxmLink -> {
-	next: RxmPredicate | RxmSubstring
+	next: RxmBranch | RxmMarker | RxmPredicate | RxmSubstring
 }
 
 RxmMarker -> {
-	next: RxmBranch | RxmTerminator,
-	index: { type: SmallInteger, between: 1 and: 2 }
+	next: RxmBranch | RxmLink | RxmMarker | RxmPredicate | RxmTerminator,
+	index: { type: SmallInteger, between: 1 and: 10 }
 }
 
 RxmPredicate -> {
 	next: RxmBranch | RxmLink | RxmMarker | RxmPredicate
 }
 
-RxmSpecial -> {
-	next: RxmMarker | RxmPredicate | RxmSubstring,
-	matchSelector: ByteSymbol
-}
-
 RxmSubstring -> {
-	next: RxmMarker | RxmSpecial,
-	sample: ByteString
+	next: RxmBranch | RxmMarker | RxmPredicate,
+	sample: { oneOf: { '''' . ''aa'' . ''ab'' . ''ac'' . ''ba'' . ''bb'' . ''bc'' . ''cc'' } }
 }'
 ]
