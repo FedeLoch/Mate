@@ -31,24 +31,25 @@ RxMatcher -> {
 RxmBranch -> {
 	next: RxmBranch | RxmLink | RxmMarker | RxmPredicate | RxmSubstring,
 	loopback: Boolean,
-	alternative: (RxmBranch | RxmLink | RxmMarker | RxmPredicate | RxmSubstring)?
+	"alternative: (RxmBranch | RxmLink | RxmMarker | RxmPredicate | RxmSubstring)?"
 }
 
 RxmLink -> {
-	next: RxmBranch | RxmMarker | RxmPredicate | RxmSubstring | nil
+	next: RxmBranch | RxmMarker | RxmPredicate | RxmSubstring
 }
 
 RxmMarker -> {
-	next: RxmBranch | RxmLink | RxmMarker | RxmPredicate | RxmTerminator | nil,
-	index: { type: SmallInteger, between: 1 and: 10 }
+	next: RxmBranch | RxmLink | RxmMarker | RxmPredicate | RxmTerminator,
+	index: { type: SmallInteger, between: 1 and: 1 }
 }
 
 RxmPredicate -> {
-	next: RxmBranch | RxmLink | RxmMarker | RxmPredicate | nil
+	next: RxmBranch | RxmLink | RxmMarker | RxmPredicate | RxmTerminator,
+"	predicate: APredicate | BPredicate"
 }
 
 RxmSubstring -> {
-	next: RxmBranch | RxmMarker | RxmPredicate | nil,
+	next: RxmBranch | RxmMarker | RxmPredicate | RxmTerminator,
 	sample: { oneOf: { '''' . ''a'' . ''aa'' . ''ab'' . ''ac'' . ''b'' . ''ba'' . ''bb'' . ''bc'' . ''c'' . ''ca'' . ''cb'' . ''cc'' } }
 }'
 ]
