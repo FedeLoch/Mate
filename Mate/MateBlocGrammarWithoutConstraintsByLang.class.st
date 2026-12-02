@@ -164,7 +164,7 @@ BlLayoutCommonConstraints -> {
 }
 
 BlLayoutCommonConstraintsAxis -> {
-	resizer: BlLayoutExactResizer
+	resizer: BlLayoutExactResizer | BlLayoutMatchParentResizer
 }
 
 BlLayoutExactResizer -> {
