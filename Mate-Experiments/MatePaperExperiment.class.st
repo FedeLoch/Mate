@@ -41,7 +41,7 @@ MatePaperExperiment >> evalConfiguration: conf condition: condition [
 	errors := IdentitySet new.
 
 	collector installOn: [
-		[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime |
+		[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime generationTime benchmarkingTime |
 			initialCaseTime := Time primMillisecondClock.
 			generated := nil.
 			collector resetResult.
@@ -51,11 +51,16 @@ MatePaperExperiment >> evalConfiguration: conf condition: condition [
 				[
 					self withHeapLimit: [
 						generated := self genOne: conf.
+						generationTime := (Time primMillisecondClock - initialCaseTime).
+						benchmarkingTime := Time primMillisecondClock.
 						self withTimeout: [ self bechmark: generated ] phase: 'benchmark' ] ] onErrorDo: [ :e |
 						(e isKindOf: MateHeapLimitReached) ifTrue: [ generated := nil ].
 						errors add: e description.
 						invalids := invalids + 1.
-						isError := true ] ].
+						isError := true ].
+					benchmarkingTime := Time primMillisecondClock - benchmarkingTime.
+					].
+				
 			result := collector collectResult.
 			diff := result nodes difference: incrCoverageResult nodes.
 			
@@ -71,6 +76,8 @@ MatePaperExperiment >> evalConfiguration: conf condition: condition [
 			"add the new case with the current code coverage result for this new generated"
 			cases add: {
 				('caseReachedCoverage' -> (result percentage asFloat)).
+				('generationTime' -> generationTime).
+				('benchmarkingTime' -> benchmarkingTime).
 				('elapsedTime' -> (Time primMillisecondClock - initialCaseTime)).
 				('newPaths' -> (diff collect: #path)).
 				('isError' -> isError)
