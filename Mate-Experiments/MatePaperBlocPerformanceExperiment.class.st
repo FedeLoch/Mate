@@ -32,7 +32,7 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 	currentResult := Dictionary new.
 	errors := IdentitySet new.
 	
-	[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime case |
+	[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime case generationTime benchmarkingTime |
 			initialCaseTime := Time primMillisecondClock.
 			generated := nil.
 
@@ -43,11 +43,15 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 				[
 					self withHeapLimit: [
 						generated := self genOne: conf.
+						generationTime := (Time primMillisecondClock - initialCaseTime).
+						benchmarkingTime := Time primMillisecondClock.
 						self withTimeout: [ self bechmark: generated ] phase: 'benchmark' ] ] onErrorDo: [ :e |
 						(e isKindOf: MateHeapLimitReached) ifTrue: [ generated := nil ].
 						errors add: e description.
 						invalids := invalids + 1.
-						isError := true ] ]
+						isError := true ].
+						benchmarkingTime := Time primMillisecondClock - benchmarkingTime.
+					]
 		        forClasses: {  }.
 
 			case methodsToInstrument: self methodsToInstrument.
@@ -68,6 +72,8 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 			"add the new case with the current code coverage result for this new generated"
 			cases add: {
 				('caseTotalCalls' -> (result values sum asFloat)).
+				('generationTime' -> generationTime).
+				('benchmarkingTime' -> benchmarkingTime).
 				('elapsedTime' -> (Time primMillisecondClock - initialCaseTime)).
 				('newCalls' -> diff).
 				('isError' -> isError)
