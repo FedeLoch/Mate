@@ -32,9 +32,13 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 	currentResult := Dictionary new.
 	errors := IdentitySet new.
 	
-	[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime case generationTime benchmarkingTime |
+	[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime case generationTime benchmarkingTime benchmarkStart |
 			initialCaseTime := Time primMillisecondClock.
 			generated := nil.
+			"Phase times in milliseconds; a phase that did not run takes 0."
+			generationTime := 0.
+			benchmarkingTime := 0.
+			benchmarkStart := nil.
 
 			isError := false.
 			
@@ -44,13 +48,16 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 					self withHeapLimit: [
 						generated := self genOne: conf.
 						generationTime := (Time primMillisecondClock - initialCaseTime).
-						benchmarkingTime := Time primMillisecondClock.
+						benchmarkStart := Time primMillisecondClock.
 						self withTimeout: [ self bechmark: generated ] phase: 'benchmark' ] ] onErrorDo: [ :e |
 						(e isKindOf: MateHeapLimitReached) ifTrue: [ generated := nil ].
 						errors add: e description.
 						invalids := invalids + 1.
 						isError := true ].
-						benchmarkingTime := Time primMillisecondClock - benchmarkingTime.
+						"When generation failed, the benchmark never started: the generation took until the failure."
+						benchmarkStart
+							ifNil: [ generationTime := Time primMillisecondClock - initialCaseTime ]
+							ifNotNil: [ benchmarkingTime := Time primMillisecondClock - benchmarkStart ].
 					]
 		        forClasses: {  }.
 
@@ -75,6 +82,7 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 				('generationTime' -> generationTime).
 				('benchmarkingTime' -> benchmarkingTime).
 				('elapsedTime' -> (Time primMillisecondClock - initialCaseTime)).
+				('elapsedMilliseconds' -> (Time primMillisecondClock - initialMilliseconds)).
 				('newCalls' -> diff).
 				('isError' -> isError)
 			} asDictionary.
