@@ -41,9 +41,13 @@ MatePaperExperiment >> evalConfiguration: conf condition: condition [
 	errors := IdentitySet new.
 
 	collector installOn: [
-		[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime generationTime benchmarkingTime |
+		[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime generationTime benchmarkingTime benchmarkStart |
 			initialCaseTime := Time primMillisecondClock.
 			generated := nil.
+			"Phase times in milliseconds; a phase that did not run takes 0."
+			generationTime := 0.
+			benchmarkingTime := 0.
+			benchmarkStart := nil.
 			collector resetResult.
 
 			isError := false.
@@ -52,13 +56,16 @@ MatePaperExperiment >> evalConfiguration: conf condition: condition [
 					self withHeapLimit: [
 						generated := self genOne: conf.
 						generationTime := (Time primMillisecondClock - initialCaseTime).
-						benchmarkingTime := Time primMillisecondClock.
+						benchmarkStart := Time primMillisecondClock.
 						self withTimeout: [ self bechmark: generated ] phase: 'benchmark' ] ] onErrorDo: [ :e |
 						(e isKindOf: MateHeapLimitReached) ifTrue: [ generated := nil ].
 						errors add: e description.
 						invalids := invalids + 1.
 						isError := true ].
-					benchmarkingTime := Time primMillisecondClock - benchmarkingTime.
+					"When generation failed, the benchmark never started: the generation took until the failure."
+					benchmarkStart
+						ifNil: [ generationTime := Time primMillisecondClock - initialCaseTime ]
+						ifNotNil: [ benchmarkingTime := Time primMillisecondClock - benchmarkStart ].
 					].
 				
 			result := collector collectResult.
@@ -79,6 +86,7 @@ MatePaperExperiment >> evalConfiguration: conf condition: condition [
 				('generationTime' -> generationTime).
 				('benchmarkingTime' -> benchmarkingTime).
 				('elapsedTime' -> (Time primMillisecondClock - initialCaseTime)).
+				('elapsedMilliseconds' -> (Time primMillisecondClock - initialMilliseconds)).
 				('newPaths' -> (diff collect: #path)).
 				('isError' -> isError)
 			} asDictionary.
