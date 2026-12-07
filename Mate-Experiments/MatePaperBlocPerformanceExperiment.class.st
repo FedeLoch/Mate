@@ -32,7 +32,7 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 	currentResult := Dictionary new.
 	errors := IdentitySet new.
 	
-	[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime case generationTime benchmarkingTime benchmarkStart |
+	[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime case generationTime benchmarkingTime benchmarkStart gcTime |
 			initialCaseTime := Time primMillisecondClock.
 			generated := nil.
 			"Phase times in milliseconds; a phase that did not run takes 0."
@@ -46,6 +46,7 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 		        from: [
 				[
 					self withHeapLimit: [
+						gcTime := Smalltalk vm totalGCTime.
 						generated := self genOne: conf.
 						generationTime := (Time primMillisecondClock - initialCaseTime).
 						benchmarkStart := Time primMillisecondClock.
@@ -58,6 +59,7 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 						benchmarkStart
 							ifNil: [ generationTime := Time primMillisecondClock - initialCaseTime ]
 							ifNotNil: [ benchmarkingTime := Time primMillisecondClock - benchmarkStart ].
+						gcTime :=  Smalltalk vm totalGCTime - gcTime. 
 					]
 		        forClasses: {  }.
 
@@ -79,6 +81,7 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 			"add the new case with the current code coverage result for this new generated"
 			cases add: {
 				('caseTotalCalls' -> (result values sum asFloat)).
+				('gcTime' -> gcTime). 
 				('generationTime' -> generationTime).
 				('benchmarkingTime' -> benchmarkingTime).
 				('elapsedTime' -> (Time primMillisecondClock - initialCaseTime)).
