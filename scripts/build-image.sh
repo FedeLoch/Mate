@@ -45,12 +45,15 @@ curl -fsSL "https://get.pharo.org/64/${PHARO_VERSION}+vm" | bash
 
 ./pharo Pharo.image save Mate
 
+# onWarningLog: without a UI nobody can proceed on load warnings (such as missing
+# dependencies of inspector extensions), so Metacello logs them and goes on.
 echo "Loading Ume from $UME_REPOSITORY; this takes a while"
 pharo_step Mate.image eval --save "
 Metacello new
   baseline: 'Ume';
   repository: '$UME_REPOSITORY';
   onConflictUseIncoming;
+  onWarningLog;
   load.
 'loaded'" 2>&1 | tee build.log
 
@@ -60,6 +63,7 @@ Metacello new
   baseline: 'Mate';
   repository: '$MATE_REPOSITORY';
   onConflictUseIncoming;
+  onWarningLog;
   load: 'experiments'.
 'loaded'" 2>&1 | tee -a build.log
 
