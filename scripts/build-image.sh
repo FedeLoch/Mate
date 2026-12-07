@@ -9,10 +9,6 @@
 #   PHARO_VERSION   Pharo version for get.pharo.org (default: 130, i.e. Pharo 13)
 #   UME_REPOSITORY  Metacello repository of Ume (default: github://FedeLoch/Ume:main)
 #   MATE_REPOSITORY Metacello repository of Mate (default: github://FedeLoch/Mate:main)
-#   CAIRO_PLUGIN_URL    git URL of CairoPlugin, which defines UmeBlocRender (default: git@github.com:tesonep/CairoPlugin.git).
-#                       The repository is private: the user running the build needs an SSH key with access to it
-#                       (with sudo, that is root's key), or an HTTPS URL with a token.
-#   CAIRO_PLUGIN_COMMIT commit of CairoPlugin to load (default: 499d71a, the one of the image that produced the paper's results)
 #   STEP_TIMEOUT    maximum time of each Pharo step, for `timeout` (default: 2h), so that a stuck load fails
 #   REBUILD=1       build again even if the image already exists
 
@@ -23,8 +19,6 @@ WORK_DIR="${MATE_WORK_DIR:-$HOME/mate-experiments}"
 PHARO_VERSION="${PHARO_VERSION:-130}"
 UME_REPOSITORY="${UME_REPOSITORY:-github://FedeLoch/Ume:main}"
 MATE_REPOSITORY="${MATE_REPOSITORY:-github://FedeLoch/Mate:main}"
-CAIRO_PLUGIN_URL="${CAIRO_PLUGIN_URL:-git@github.com:tesonep/CairoPlugin.git}"
-CAIRO_PLUGIN_COMMIT="${CAIRO_PLUGIN_COMMIT:-499d71a39355d5bb4c4db99910f392d78b85e0ec}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-2h}"
 mkdir -p "$WORK_DIR"
 BASE_DIR="$(cd "$WORK_DIR" && pwd)/base"
@@ -66,27 +60,6 @@ Metacello new
   load.
 'loaded'" 2>&1 | tee build.log
 
-# CairoPlugin is private, so Iceberg would wait forever for credentials. Clone it with
-# git first, failing at once if there is no access, and let Metacello load the local clone.
-echo "Cloning CairoPlugin from $CAIRO_PLUGIN_URL at $CAIRO_PLUGIN_COMMIT"
-if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=30" \
-     git clone -q "$CAIRO_PLUGIN_URL" CairoPlugin; then
-  echo "error: cannot clone $CAIRO_PLUGIN_URL; this user needs access to the private repository (an SSH key, or CAIRO_PLUGIN_URL with a token)" >&2
-  exit 1
-fi
-git -C CairoPlugin checkout -q "$CAIRO_PLUGIN_COMMIT"
-
-# The baseline has no groups, so the default load includes CairoPlugin-Tests, which defines UmeBlocRender.
-echo "Loading CairoPlugin from the clone"
-pharo_step Mate.image eval --save "
-Metacello new
-  baseline: 'CairoPlugin';
-  repository: 'gitlocal://$BASE_DIR/CairoPlugin/smalltalksrc';
-  onConflictUseIncoming;
-  onWarningLog;
-  load.
-'loaded'" 2>&1 | tee -a build.log
-
 echo "Loading Mate (experiments group) from $MATE_REPOSITORY"
 pharo_step Mate.image eval --save "
 Metacello new
@@ -121,7 +94,6 @@ fi
   echo "pharo: $PHARO_VERSION"
   echo "ume: $UME_REPOSITORY"
   echo "mate: $MATE_REPOSITORY"
-  echo "cairo plugin: $CAIRO_PLUGIN_URL $CAIRO_PLUGIN_COMMIT"
   for repo in Mate Ume; do
     echo "$repo main: $(git ls-remote "https://github.com/FedeLoch/$repo.git" main 2>/dev/null | cut -f1)"
   done
