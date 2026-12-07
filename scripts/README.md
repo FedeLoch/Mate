@@ -4,7 +4,7 @@ Run the coverage and performance campaigns several times in parallel, each run i
 
 | Script | What it does |
 |---|---|
-| `build-image.sh` | Downloads Pharo 13 and its VM, loads Mate's `experiments` group (Mate, Mate-Experiments, Ume and Moose) and CairoPlugin, which defines `UmeBlocRender`, the Bloc benchmark, and saves `Mate.image`. It stops if a class the campaigns need is missing. Runs once; the other scripts reuse the image. |
+| `build-image.sh` | Downloads Pharo 13 and its VM, loads Ume (`BaselineOfUme`) and then Mate's `experiments` group, and saves `Mate.image`. It stops if a class the campaigns need is missing. Runs once; the other scripts reuse the image. |
 | `run-campaign.sh coverage\|performance [runs]` | Copies the image into `run-01` … `run-10`, starts every run at the same time, waits for all of them and gathers the results. |
 | `gather-results.sh <campaign-dir> [destination]` | Moves the JSON files of every run into one folder per configuration, numbered `1`, `2`, …, the layout `results/new_results/` uses. |
 
@@ -51,6 +51,6 @@ scripts/gather-results.sh ~/mate-experiments/coverage-20261207-220000 results/ne
 
 ## Notes
 
-- `REBUILD=1` builds the image again, for example after pushing changes to Mate. `MATE_REPOSITORY` loads another branch, such as `github://FedeLoch/Mate:my-branch`.
-- CairoPlugin is pinned to commit `499d71a`, the one in the image that produced the current results; its `UmeBlocRender` renders with `BARenderer`, so the native Cairo plugin is not needed. `CAIRO_PLUGIN_REPOSITORY` changes it.
+- `REBUILD=1` builds the image again, for example after pushing changes to Mate. `UME_REPOSITORY` and `MATE_REPOSITORY` load another branch, such as `github://FedeLoch/Mate:my-branch`.
+- Each Pharo step of the build stops after `STEP_TIMEOUT` (default `2h`), so a stuck load fails instead of hanging.
 - The runs compete for the machine: check that it has enough memory for 10 images at the same time. Method calls and paths do not depend on it, but the times in the performance campaign do, so running the two campaigns at the same time slows both.
