@@ -18,6 +18,7 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK_DIR="${MATE_WORK_DIR:-$HOME/mate-experiments}"
 PHARO_VERSION="${PHARO_VERSION:-130}"
 UME_REPOSITORY="${UME_REPOSITORY:-github://FedeLoch/Ume:main}"
@@ -28,7 +29,9 @@ STEP_TIMEOUT="${STEP_TIMEOUT:-2h}"
 mkdir -p "$WORK_DIR"
 BASE_DIR="$(cd "$WORK_DIR" && pwd)/base"
 
-if [[ -f "$BASE_DIR/Mate.image" && "${REBUILD:-0}" != "1" ]]; then
+# build-info.txt is written only at the end of a successful build, so a build that
+# failed halfway (an image without some class) is built again.
+if [[ -f "$BASE_DIR/build-info.txt" && "${REBUILD:-0}" != "1" ]]; then
   echo "Base image already built: $BASE_DIR/Mate.image (REBUILD=1 to build it again)"
   exit 0
 fi
@@ -93,6 +96,14 @@ Metacello new
   onWarningLog;
   load: 'experiments'.
 'loaded'" 2>&1 | tee -a build.log
+
+# Errors in Bloc layout and drawing must reach Mate, as in the paper's image.
+echo "Disabling the Bloc error handlers"
+pharo_step Mate.image st --save --quit "$SCRIPT_DIR/bloc-patches.st" 2>&1 | tee -a build.log
+if ! grep -q "Patched BlElement>>measure:" build.log; then
+  echo "error: the Bloc patches were not applied; see $BASE_DIR/build.log" >&2
+  exit 1
+fi
 
 # Stop here if a class the campaigns need is missing.
 missing=$(pharo_step Mate.image eval "

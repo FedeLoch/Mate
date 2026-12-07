@@ -69,12 +69,15 @@ MateHeapGuard >> run: aBlock [
 	self exceededUsage ifNotNil: [ :used | ^ (MateHeapLimitReached limit: limit used: used) signal ].
 
 	guarded := Processor activeProcess.
+	"The watchdog runs in its own process, so it ends by finishing its block:
+	a ^ would return from this method, whose context is in the guarded process,
+	and raise BlockCannotReturn, which stops a headless image."
 	watchdog := [
+		| used |
 		[
 			pollingInterval wait.
-			self exceededUsage ifNotNil: [ :used |
-				guarded signalException: (MateHeapLimitReached limit: limit used: used).
-				^ self ] ] repeat ] newProcess.
+			(used := self exceededUsage) isNil ] whileTrue.
+		guarded signalException: (MateHeapLimitReached limit: limit used: used) ] newProcess.
 	watchdog
 		name: 'MateHeapGuard watchdog';
 		priority: Processor userInterruptPriority;
