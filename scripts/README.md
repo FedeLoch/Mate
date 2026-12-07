@@ -52,5 +52,6 @@ scripts/gather-results.sh ~/mate-experiments/coverage-20261207-220000 results/ne
 ## Notes
 
 - `REBUILD=1` builds the image again, for example after pushing changes to Mate. `UME_REPOSITORY` and `MATE_REPOSITORY` load another branch, such as `github://FedeLoch/Mate:my-branch`.
+- The build also loads CairoPlugin, which defines `UmeBlocRender`, the Bloc benchmark. The repository (`tesonep/CairoPlugin`) is private, so the user that runs the build needs an SSH key with access to it; with `sudo`, that is root's key. Check it with `sudo ssh -T git@github.com`. Otherwise set `CAIRO_PLUGIN_URL` to an HTTPS URL with a token. Without access the build stops at once. `CAIRO_PLUGIN_COMMIT` (default `499d71a`, the commit of the paper's image) loads another commit.
 - Each Pharo step of the build stops after `STEP_TIMEOUT` (default `2h`), so a stuck load fails instead of hanging.
 - The runs compete for the machine: check that it has enough memory for 10 images at the same time. Method calls and paths do not depend on it, but the times in the performance campaign do, so running the two campaigns at the same time slows both.
