@@ -38,4 +38,3 @@ UmeBlocRender class >> render: anElement with: renderer [
 
 	^ hostSpace surface
 ]
-

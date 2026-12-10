@@ -137,8 +137,8 @@ MatePaperExperiment >> heapLimit: bytes [
 MatePaperExperiment >> initialize [ 
 	
 	configurations := {
-		self mateFullGrammar.
-		self mateFullBreaksGrammar.
+"		self mateFullGrammar.
+		self mateFullBreaksGrammar."
 		self mateWithRefsWithoutConstraintsGrammar.
 		self mateRandomInstanceSelectionWithoutConstraintsGrammar.
 		self mateWithoutRefsAndOptionalNilGrammarWithoutConstraints.
