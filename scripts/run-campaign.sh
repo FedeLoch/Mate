@@ -6,13 +6,14 @@
 #
 #   coverage     runs `MatePaperBlocExperiment runDuring: <DURATION>`
 #   performance  runs `MatePaperBlocPerformanceExperiment runDuring: <DURATION>`
-#   runs         number of parallel runs (default: 10)
+#   runs         number of parallel runs (default: $RUNS, or 10)
 #
 # Each run evaluates every configuration of the experiment one after the other,
 # so a run lasts about 5 x DURATION (5 configurations).
 #
 # Environment:
 #   DURATION       Pharo expression for the time per configuration (default: 2 minutes)
+#   RUNS           number of parallel runs when the runs argument is not given (default: 10)
 #   MATE_WORK_DIR  where images and runs live (default: $HOME/mate-experiments)
 #
 # To leave it running after closing the ssh session:
@@ -28,7 +29,7 @@ WORK_DIR="${MATE_WORK_DIR:-$HOME/mate-experiments}"
 BASE_DIR="$WORK_DIR/base"
 
 CAMPAIGN="${1:-}"
-RUNS="${2:-10}"
+RUNS="${2:-${RUNS:-10}}"
 
 case "$CAMPAIGN" in
   coverage) EXPERIMENT=MatePaperBlocExperiment ;;
