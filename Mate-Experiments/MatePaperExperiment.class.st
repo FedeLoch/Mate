@@ -122,7 +122,7 @@ MatePaperExperiment >> genOne: conf [
 
 	self withTimeout: [ obj := conf gen: self rootType ] phase: 'generation'.
 	
-	"self saveDerivation: (conf parse: obj)."
+	self saveDerivation: (conf parse: obj).
 	
 	^ obj
 ]
@@ -139,7 +139,7 @@ MatePaperExperiment >> initialize [
 	configurations := {
 "		self mateFullGrammar.
 		self mateFullBreaksGrammar."
-		self mateWithRefsWithoutConstraintsGrammar.
+		"self mateWithRefsWithoutConstraintsGrammar."
 		self mateRandomInstanceSelectionWithoutConstraintsGrammar.
 		self mateWithoutRefsAndOptionalNilGrammarWithoutConstraints.
 	}.
