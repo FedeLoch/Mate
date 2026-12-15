@@ -34,13 +34,16 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 	currentResult := Dictionary new.
 	errors := IdentitySet new.
 	
-	[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime case generationTime benchmarkingTime benchmarkStart gcTime |
+	[ condition value: iterations value: initialMilliseconds ] whileFalse: [ | generated result diff initialCaseTime case generationTime benchmarkingTime benchmarkStart gcTime benchmarkGcStart benchmarkGcTime gcEnd |
 			initialCaseTime := Time primMillisecondClock.
 			generated := nil.
 			"Phase times in milliseconds; a phase that did not run takes 0."
 			generationTime := 0.
 			benchmarkingTime := 0.
 			benchmarkStart := nil.
+			"GC milliseconds of the benchmark alone; 0 when the benchmark did not run."
+			benchmarkGcStart := nil.
+			benchmarkGcTime := 0.
 
 			isError := false.
 			
@@ -51,6 +54,7 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 						gcTime := Smalltalk vm totalGCTime.
 						generated := self genOne: conf.
 						generationTime := (Time primMillisecondClock - initialCaseTime).
+						benchmarkGcStart := Smalltalk vm totalGCTime.
 						benchmarkStart := Time primMillisecondClock.
 						self withTimeout: [ self bechmark: generated ] phase: 'benchmark' ] ] onErrorDo: [ :e |
 						(e isKindOf: MateHeapLimitReached) ifTrue: [ generated := nil ].
@@ -61,7 +65,10 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 						benchmarkStart
 							ifNil: [ generationTime := Time primMillisecondClock - initialCaseTime ]
 							ifNotNil: [ benchmarkingTime := Time primMillisecondClock - benchmarkStart ].
-						gcTime :=  Smalltalk vm totalGCTime - gcTime. 
+						gcEnd := Smalltalk vm totalGCTime.
+						"gcTime covers generation and benchmark; benchmarkGcTime only the benchmark."
+						gcTime := gcEnd - gcTime.
+						benchmarkGcStart ifNotNil: [ benchmarkGcTime := gcEnd - benchmarkGcStart ].
 					]
 		        forClasses: {  }.
 
@@ -91,6 +98,7 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 			cases add: {
 				('caseTotalCalls' -> (result values sum asFloat)).
 				('gcTime' -> gcTime). 
+				('benchmarkGcTime' -> benchmarkGcTime).
 				('generationTime' -> generationTime).
 				('benchmarkingTime' -> benchmarkingTime).
 				('elapsedTime' -> (Time primMillisecondClock - initialCaseTime)).
