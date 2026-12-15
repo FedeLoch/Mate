@@ -22,12 +22,14 @@ MatePaperBlocPerformanceExperiment >> diffBetween: currentResult and: result [
 { #category : 'running' }
 MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: condition [
 
-	| analyzer currentResult invalids cases isError iterations initialMilliseconds errors |
+	| analyzer currentResult invalids cases isError iterations initialMilliseconds errors maxTime maxCase |
 
 	invalids := 0.
 	analyzer := PBAnalyzer new profilers: { PBAMethodProfiler new }.
 	cases := OrderedCollection new.
 	iterations := 0.
+	maxTime := nil.
+	maxCase := nil.
 	initialMilliseconds := Time primMillisecondClock.
 	currentResult := Dictionary new.
 	errors := IdentitySet new.
@@ -78,6 +80,13 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 						errors add: e description.
 						isError := true ] ].
 			
+			
+			"Saving the max time case"
+			((maxTime isNil) or: [ benchmarkingTime > maxTime ]) ifTrue: [
+				maxTime := benchmarkingTime.
+				maxCase := generated.
+			].
+			
 			"add the new case with the current code coverage result for this new generated"
 			cases add: {
 				('caseTotalCalls' -> (result values sum asFloat)).
@@ -100,6 +109,8 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 			
 			iterations := iterations + 1.
 		].
+	
+	FLSerializer serialize: conf toFileNamed: (conf class name, '.fuel').
 
 	^ {
 		  ('errors' -> (errors inject: Dictionary new into: [ :dict :elem | | key |
@@ -107,6 +118,7 @@ MatePaperBlocPerformanceExperiment >> evalConfiguration: conf condition: conditi
 				dict at: key ifPresent: [ :curr | dict at: key put: (curr + 1) ]  ifAbsentPut: [ 1 ].
 			dict])).
 		  ('configuration' -> conf class name).
+		  ('maxCaseTime' -> maxTime).
 		  ('totalIterations' -> iterations).
 		  ('totalTimeInMilliseconds' -> (Time primMillisecondClock - initialMilliseconds)).
 		  ('reachedTotalCalls' -> (currentResult values sum asFloat)).
